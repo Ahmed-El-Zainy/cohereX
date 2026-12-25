@@ -1,5 +1,5 @@
 [project]
-authors = [{ name = "Abu Bakr Soliman" }]
+authors = [{ name = "Abu Bakr Soliman" }, { name = "Ahmed ElZainy" }]
 name = "coherex"
 version = "0.2.0"
 description = "Time-Accurate Automatic Speech Recognition using Cohere Transcribe, with word-level timestamps and speaker diarization."
@@ -34,9 +34,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/bakrianoo/cohereX"
-Repository = "https://github.com/bakrianoo/cohereX"
-Issues = "https://github.com/bakrianoo/cohereX/issues"
+Homepage = "https://github.com/Ahmed-El-Zainy/cohereX"
+Repository = "https://github.com/Ahmed-El-Zainy/cohereX"
+Issues = "https://github.com/Ahmed-El-Zainy/cohereX/issues"
 
 [project.optional-dependencies]
 dev = ["pytest"]

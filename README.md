@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://colab.research.google.com/github/bakrianoo/cohereX/blob/main/notebooks/coherex_colab.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
+  <a href="https://colab.research.google.com/github/Ahmed-El-Zainy/cohereX/blob/main/notebooks/coherex_colab.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
 </p>
 
 # CohereX
@@ -14,6 +14,9 @@ Speech transcription with word-level timestamps and speaker diarization, built o
 Cohere Transcribe produces accurate text but no timestamps, no speaker labels, and no
 language detection. CohereX adds those around it, reusing the
 [WhisperX](https://github.com/m-bain/whisperX) pipeline design.
+
+This project is based on [CohereX](https://github.com/bakrianoo/cohereX) by Abu Bakr Soliman, and is
+maintained separately by Ahmed ElZainy.
 
 ## Features
 
@@ -66,7 +69,7 @@ pip install "coherex[all]"
 To work from source instead:
 
 ```bash
-git clone https://github.com/bakrianoo/cohereX.git
+git clone https://github.com/Ahmed-El-Zainy/cohereX.git
 cd cohereX
 pip install -e .
 ```
@@ -291,6 +294,8 @@ Alignment (`alignment.py`), diarization (`diarize.py`), VAD (`vads/`), subtitle 
 
 ## Credits
 
+- [CohereX](https://github.com/bakrianoo/cohereX) by Abu Bakr Soliman — the original project this one
+  is based on.
 - [Cohere Transcribe](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026) — the ASR model.
 - [WhisperX](https://github.com/m-bain/whisperX) — the pipeline design and the alignment,
   diarization, VAD, and subtitle components.
@@ -298,4 +303,4 @@ Alignment (`alignment.py`), diarization (`diarize.py`), VAD (`vads/`), subtitle 
 
 ## License
 
-Apache 2.0.
+Apache 2.0. See [LICENSE](LICENSE).
