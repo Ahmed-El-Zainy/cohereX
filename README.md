@@ -51,19 +51,22 @@ hf auth login
 ## Install
 
 ```bash
-pip install coherex
+pip install "git+https://github.com/Ahmed-El-Zainy/cohereX.git"
 ```
+
+Install from this repository, not with `pip install coherex`: that name on PyPI is the original
+project and does not include the changes made here.
 
 For automatic language detection, include the optional extra:
 
 ```bash
-pip install "coherex[langid]"
+pip install "coherex[langid] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
 ```
 
 To enable everything (language detection and the vLLM backend), use:
 
 ```bash
-pip install "coherex[all]"
+pip install "coherex[all] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
 ```
 
 To work from source instead:
@@ -157,7 +160,7 @@ against whatever the chosen model accepts (`en`, `ar` for the Arabic model), and
 ## Serving with vLLM
 
 By default the ASR model runs in-process (`--backend local`). For higher throughput you can
-run transcription on a [vLLM](https://docs.vllm.ai) server instead (`pip install "coherex[vllm]"`).
+run transcription on a [vLLM](https://docs.vllm.ai) server instead (`pip install "coherex[vllm] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"`).
 Alignment and diarization still run locally either way.
 
 Point CohereX at a server you already run:
