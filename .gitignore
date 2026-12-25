@@ -21,8 +21,8 @@ py311/
 *.onnx
 
 # Keep the VAD model shipped with the package
-!coherex/assets/
-!coherex/assets/**
+!nassakh/assets/
+!nassakh/assets/**
 
 # Test / output artifacts
 out/

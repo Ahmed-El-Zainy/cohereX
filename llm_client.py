@@ -1,5 +1,5 @@
 """
-Client for the CohereX local LLM server (llama.cpp, Qwen2.5-3B-Instruct) —
+Client for the Nassakh local LLM server (llama.cpp, Qwen2.5-3B-Instruct) —
 for turning a board-meeting transcript into what a board secretary
 (أمين سر مجلس الإدارة) actually needs from it: minutes, a decisions log,
 action items with owners and deadlines, conflict-of-interest flags, or an

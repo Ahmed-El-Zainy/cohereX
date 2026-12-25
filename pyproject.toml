@@ -1,6 +1,6 @@
 [project]
 authors = [{ name = "Abu Bakr Soliman" }, { name = "Ahmed ElZainy" }]
-name = "coherex"
+name = "nassakh"
 version = "0.2.0"
 description = "Time-Accurate Automatic Speech Recognition using Cohere Transcribe, with word-level timestamps and speaker diarization."
 readme = "README.md"
@@ -49,10 +49,10 @@ minutes-api = [
     "httpx>=0.27.0",
     "uvicorn[standard]>=0.30.0",
 ]
-all = ["coherex[langid,vllm]"]
+all = ["nassakh[langid,vllm]"]
 
 [project.scripts]
-coherex = "coherex.__main__:cli"
+nassakh = "nassakh.__main__:cli"
 coherex-minutes-worker = "coherex_minutes.worker:main"
 
 [build-system]
@@ -63,10 +63,10 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["coherex*"]
+include = ["nassakh*", "coherex_minutes*"]
 
 [tool.setuptools.package-data]
-coherex = ["assets/*"]
+nassakh = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

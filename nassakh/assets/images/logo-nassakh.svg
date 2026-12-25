@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 110" role="img" aria-label="Nassakh">
+  <rect width="420" height="110" rx="18" fill="#1f4d46"/>
+  <g fill="#f2a65a">
+    <rect x="30" y="45" width="7" height="20" rx="3.5"/>
+    <rect x="43" y="32" width="7" height="46" rx="3.5"/>
+    <rect x="56" y="22" width="7" height="66" rx="3.5"/>
+    <rect x="69" y="36" width="7" height="38" rx="3.5"/>
+    <rect x="82" y="46" width="7" height="18" rx="3.5"/>
+  </g>
+  <text x="112" y="70" font-family="Helvetica, Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff">nassakh</text>
+  <text x="396" y="68" text-anchor="end" font-family="'Noto Naskh Arabic', 'Geeza Pro', 'Times New Roman', serif" font-size="36" fill="#f2a65a">نسّاخ</text>
+</svg>

@@ -10,9 +10,9 @@ import pandas as pd
 import torch
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
-from coherex.audio import SAMPLE_RATE, load_audio
-from coherex.utils import interpolate_nans, PUNKT_LANGUAGES
-from coherex.schema import (
+from nassakh.audio import SAMPLE_RATE, load_audio
+from nassakh.utils import interpolate_nans, PUNKT_LANGUAGES
+from nassakh.schema import (
     AlignedTranscriptionResult,
     SingleSegment,
     SingleAlignedSegment,
@@ -22,7 +22,7 @@ from coherex.schema import (
 )
 import nltk
 from nltk.data import load as nltk_load
-from coherex.log_utils import get_logger
+from nassakh.log_utils import get_logger
 
 logger = get_logger(__name__)
 

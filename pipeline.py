@@ -31,7 +31,7 @@ from pathlib import Path
 import httpx
 
 import llm_client
-import main as coherex_main
+import main as nassakh_main
 
 REPO_ROOT = Path(__file__).resolve().parent
 TOGGLE_SCRIPT = REPO_ROOT / "scripts" / "toggle_server.sh"
@@ -59,7 +59,7 @@ def wait_for_health(url: str, label: str, timeout: float = 240.0) -> None:
 
 
 def main() -> None:
-    coherex_main.load_dotenv()
+    nassakh_main.load_dotenv()
 
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("audio", type=Path, help="one audio file to transcribe and analyze")
@@ -67,7 +67,7 @@ def main() -> None:
     parser.add_argument("--question", help="required if --task qa is used")
     parser.add_argument("--language", default="ar")
     parser.add_argument("--vad_method", default="silero", choices=["silero", "pyannote"])
-    parser.add_argument("--model", default=coherex_main.DEFAULT_MODEL, help="ASR model name as served by vLLM")
+    parser.add_argument("--model", default=nassakh_main.DEFAULT_MODEL, help="ASR model name as served by vLLM")
     parser.add_argument("--vllm_url", default=os.environ.get("COHEREX_VLLM_URL"), help="ASR server URL (or set COHEREX_VLLM_URL / .env)")
     parser.add_argument("--vllm_api_key", default=os.environ.get("COHEREX_VLLM_API_KEY"), help="ASR server API key (or set COHEREX_VLLM_API_KEY / .env)")
     parser.add_argument("--llm_url", default=os.environ.get("COHEREX_LLM_URL"), help="LLM server URL (or set COHEREX_LLM_URL / .env)")
@@ -95,7 +95,7 @@ def main() -> None:
         toggle("asr")
     wait_for_health(args.vllm_url, "ASR server")
     print(f"\n=== Step 1/2: Transcribing {args.audio.name} ===")
-    coherex_main.transcribe_files(
+    nassakh_main.transcribe_files(
         [args.audio],
         args.output_dir,
         args.vllm_url,

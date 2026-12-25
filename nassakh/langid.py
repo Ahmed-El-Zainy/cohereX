@@ -1,5 +1,5 @@
 """
-Optional spoken-language detection for CohereX.
+Optional spoken-language detection for Nassakh.
 
 Cohere Transcribe has no built-in language detection, so this module probes the
 model itself: it transcribes a short clip in each candidate language and keeps
@@ -15,8 +15,8 @@ from typing import List, Optional, Union
 
 import numpy as np
 
-from coherex.audio import SAMPLE_RATE, load_audio
-from coherex.log_utils import get_logger
+from nassakh.audio import SAMPLE_RATE, load_audio
+from nassakh.log_utils import get_logger
 
 logger = get_logger(__name__)
 

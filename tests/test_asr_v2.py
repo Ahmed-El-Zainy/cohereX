@@ -10,7 +10,7 @@ pytest.importorskip("pyannote.audio")
 pytest.importorskip("soundfile")
 pytest.importorskip("httpx")
 
-from coherex import asr, vllm_backend  # noqa: E402
+from nassakh import asr, vllm_backend  # noqa: E402
 
 V1 = "CohereLabs/cohere-transcribe-arabic-07-2026"
 V2 = "CohereLabs/cohere-transcribe-2.0"

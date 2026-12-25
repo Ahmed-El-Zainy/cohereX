@@ -1,7 +1,7 @@
 # Deploying a local LLM alongside the ASR server
 
 This documents adding a second, small LLM server to the same box that runs
-the CohereX ASR deployment ([DEPLOYMENT.md](DEPLOYMENT.md)) — for turning a
+the Nassakh ASR deployment ([DEPLOYMENT.md](DEPLOYMENT.md)) — for turning a
 board-meeting transcript into what a board secretary
 (أمين سر مجلس الإدارة) actually needs from it. Read DEPLOYMENT.md first if
 you haven't; this assumes that setup already exists.
@@ -129,7 +129,7 @@ hf download Qwen/Qwen2.5-3B-Instruct-GGUF qwen2.5-3b-instruct-q4_k_m.gguf --loca
 ```ini
 # /etc/systemd/system/coherex-llm.service
 [Unit]
-Description=CohereX local LLM server (llama.cpp, Qwen2.5-3B-Instruct)
+Description=Nassakh local LLM server (llama.cpp, Qwen2.5-3B-Instruct)
 After=network.target
 
 [Service]
@@ -255,11 +255,11 @@ expectations.
 
 Neither `main.py` nor the raw transcripts used above carry speaker labels —
 diarization has been off by default this whole deployment. To get
-speaker-attributed transcripts to feed the LLM, run the actual `coherex` CLI
+speaker-attributed transcripts to feed the LLM, run the actual `nassakh` CLI
 (not `main.py`) with `--diarize`:
 
 ```bash
-coherex samples/saudi_business_03min.mp3 --backend vllm \
+nassakh samples/saudi_business_03min.mp3 --backend vllm \
   --vllm_url "$COHEREX_VLLM_URL" --vllm_api_key "$COHEREX_VLLM_API_KEY" \
   --diarize -o out-diarized/
 ```
@@ -271,7 +271,7 @@ server. The resulting `.txt`/`.json` will have `[SPEAKER_00]:`-style
 prefixes per segment, which `llm_client.py --task qa` (or a custom prompt)
 can then use to attribute statements to specific speakers. This hasn't been
 tested end-to-end as part of this deployment — diarization itself is a
-separate, existing CohereX feature, not something built for this LLM
+separate, existing Nassakh feature, not something built for this LLM
 addition.
 
 ## Sizing notes

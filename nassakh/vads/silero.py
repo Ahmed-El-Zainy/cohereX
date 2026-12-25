@@ -6,9 +6,9 @@ from typing import Union
 
 import torch
 
-from coherex.diarize import Segment as SegmentX
-from coherex.vads.vad import Vad
-from coherex.log_utils import get_logger
+from nassakh.diarize import Segment as SegmentX
+from nassakh.vads.vad import Vad
+from nassakh.log_utils import get_logger
 
 logger = get_logger(__name__)
 

@@ -1,5 +1,5 @@
 """
-vLLM backend for CohereX.
+vLLM backend for Nassakh.
 
 Offloads the ASR step to a vLLM server that exposes the OpenAI-compatible
 ``/v1/audio/transcriptions`` endpoint. Everything else (VAD, alignment,
@@ -7,7 +7,7 @@ diarization) still runs locally, so only ``transcribe_batch`` changes.
 
 Two modes:
 - Connect to a vLLM server the user already runs (pass ``base_url``).
-- Let CohereX start its own vLLM server and stop it again when the run ends
+- Let Nassakh start its own vLLM server and stop it again when the run ends
   (``ManagedVLLMServer``).
 """
 import atexit
@@ -22,8 +22,8 @@ from typing import List, Optional
 import numpy as np
 import soundfile as sf
 
-from coherex.audio import SAMPLE_RATE
-from coherex.log_utils import get_logger
+from nassakh.audio import SAMPLE_RATE
+from nassakh.log_utils import get_logger
 
 logger = get_logger(__name__)
 
@@ -32,7 +32,7 @@ try:
 except ImportError:
     httpx = None
 
-_INSTALL_HINT = 'The vLLM backend needs extra packages. Install them with: pip install "coherex[vllm]"'
+_INSTALL_HINT = 'The vLLM backend needs extra packages. Install them with: pip install httpx "vllm[audio]"'
 
 
 def _require_httpx():
@@ -47,7 +47,7 @@ def _free_port() -> int:
 
 
 class ManagedVLLMServer:
-    """Start a ``vllm serve`` subprocess and shut it down when CohereX is done."""
+    """Start a ``vllm serve`` subprocess and shut it down when Nassakh is done."""
 
     def __init__(
         self,
@@ -60,7 +60,7 @@ class ManagedVLLMServer:
     ):
         if shutil.which("vllm") is None:
             raise RuntimeError(
-                'vLLM is not installed. Install it with: pip install "coherex[vllm]" '
+                'vLLM is not installed. Install it with: pip install "vllm[audio]" '
                 "(a CUDA GPU is required to serve the model)."
             )
         _require_httpx()
@@ -117,7 +117,7 @@ class ManagedVLLMServer:
         if self._proc is None:
             return
         if self._proc.poll() is None:
-            logger.info("Shutting down the vLLM server started by CohereX ...")
+            logger.info("Shutting down the vLLM server started by Nassakh ...")
             self._proc.terminate()
             try:
                 self._proc.wait(timeout=30)

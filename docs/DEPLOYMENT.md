@@ -1,6 +1,6 @@
-# Deploying CohereX on a CPU-only server
+# Deploying Nassakh on a CPU-only server
 
-This documents a real deployment of CohereX's vLLM backend to a small CPU-only VM
+This documents a real deployment of Nassakh's vLLM backend to a small CPU-only VM
 (2 vCPU, 8GB RAM, no GPU, Ubuntu 24.04, `x86_64` with AVX-512). It's here so the
 setup is reproducible on another box, or debuggable if the running server acts up.
 
@@ -64,33 +64,33 @@ swap climbing hard or an `Out of memory: Killed process` in `dmesg`, drop
 ⚠️ **Pitfall — don't let a later `pip install` silently replace this build.**
 A shallow git clone has no tags, so `pip` reports the built package as version
 `0.1.dev1+<hash>.cpu`. Any later `pip install` that pulls in a `vllm>=X.Y.Z`
-constraint (for example `pip install "coherex[vllm]"` or `coherex[all]`) will
+constraint (for example `pip install "nassakh[vllm]"` or `nassakh[all]`) will
 see `0.1.dev1 < X.Y.Z`, conclude the requirement isn't satisfied, and silently
 **uninstall the CPU build and pull the GPU-oriented PyPI wheel instead** — along
 with a large pile of CUDA-only dependencies. This actually happened during this
 deployment and had to be fixed by re-running the build. To avoid it:
 
-- Install CohereX **before** or **without** re-triggering vLLM's own dependency
-  resolution — e.g. `pip install coherex --no-deps` plus its non-vLLM extras,
+- Install Nassakh **before** or **without** re-triggering vLLM's own dependency
+  resolution — e.g. `pip install "git+https://github.com/Ahmed-El-Zainy/cohereX.git" --no-deps` plus its non-vLLM extras,
   since vLLM and `httpx` are already satisfied once you've built vLLM yourself.
 - Or rebuild with `pip install -e . --no-build-isolation --no-deps` after
   uninstalling the wrong wheel, which is what was done here — it's a full
   recompile again (the temp CMake build directory isn't preserved across
   `pip uninstall`), so it's cheaper to just avoid triggering the swap.
 
-## 4. Install CohereX
+## 4. Install Nassakh
 
 Reuse the CPU-only torch you already have — don't let plain `pip install torch`
 pull the CUDA build:
 
 ```bash
-pip install coherex[all] --extra-index-url https://download.pytorch.org/whl/cpu --no-deps
+pip install "nassakh[all] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git" --extra-index-url https://download.pytorch.org/whl/cpu --no-deps
 pip install <langid/pyannote/etc. deps only if pip's dependency resolver hasn't already satisfied them>
 ```
 
-(In this deployment, `coherex[all]` was run once *before* discovering the vLLM
+(In this deployment, `nassakh[all]` was run once *before* discovering the vLLM
 pitfall above, which is what triggered it. If you build vLLM first and then
-install CohereX with `--no-deps` — relying on the fact that vLLM's own install
+install Nassakh with `--no-deps` — relying on the fact that vLLM's own install
 already pulled in overlapping deps like `httpx`, `transformers`, `torch` — you
 avoid the problem entirely.)
 
@@ -124,7 +124,7 @@ echo "/swapfile-coherex none swap sw 0 0" >> /etc/fstab   # persist across reboo
 ```ini
 # /etc/systemd/system/coherex-vllm.service
 [Unit]
-Description=CohereX vLLM CPU inference server
+Description=Nassakh vLLM CPU inference server
 After=network.target
 
 [Service]
@@ -181,16 +181,16 @@ release to upgrade to.
 Two places needed torchaudio and neither actually needs its compiled
 extension:
 
-- `coherex/alignment.py` imported it unconditionally at module level just to
+- `nassakh/alignment.py` imported it unconditionally at module level just to
   check `model_name in torchaudio.pipelines.__all__` for the (rarely used)
   torchaudio-native alignment models (`en/fr/de/es/it` only, and only when no
   `--align_model` is given). Fixed by making the import lazy and falling back
   to `torchaudio = None` on any import failure — see the diff in
-  `coherex/alignment.py`. Arabic (the default `--language` here) never hits
+  `nassakh/alignment.py`. Arabic (the default `--language` here) never hits
   this path at all, since its default alignment model is a HuggingFace
   wav2vec2 model, not a torchaudio pipeline.
 - vLLM's own `vllm/transformers_utils/processors/cohere_asr.py` (part of
-  vLLM's Cohere-ASR model support, not CohereX) does
+  vLLM's Cohere-ASR model support, not Nassakh) does
   `from torchaudio.functional import melscale_fbanks` to build a mel
   filterbank matrix once at model-construction time. `melscale_fbanks` is
   pure torch/math — no compiled extension involved — so it was ported
@@ -198,7 +198,7 @@ extension:
   `vllm/transformers_utils/processors/_mel_fbanks.py`, in the server's vLLM
   checkout at `/opt/vllm-src`, and the import in `cohere_asr.py` was
   redirected to it. This is a patch to the local vLLM source clone, not to
-  CohereX — if you rebuild vLLM from a fresh clone, reapply it (or just
+  Nassakh — if you rebuild vLLM from a fresh clone, reapply it (or just
   uninstall torchaudio and see if this file still exists in whatever vLLM
   version you're on).
 
@@ -270,7 +270,7 @@ default) chunks the audio, each chunk is sent to the remote vLLM server for
 ASR, then alignment and subtitle formatting run locally again:
 
 ```bash
-coherex "samples/saudi_business_03min.mp3" \
+nassakh "samples/saudi_business_03min.mp3" \
   --backend vllm --vllm_url http://127.0.0.1:8000 --vllm_api_key <VLLM_API_KEY>
 ```
 
@@ -278,7 +278,7 @@ With the CLI defaults (§ below) this needs no other flags — model, language,
 VAD method, and output directory (`out-ar/`) are all already correct for this
 sample.
 
-**Client concurrency had to be tuned down for this box.** `coherex/vllm_backend.py`'s `VLLMBackend` defaulted to 8 concurrent chunk requests
+**Client concurrency had to be tuned down for this box.** `nassakh/vllm_backend.py`'s `VLLMBackend` defaulted to 8 concurrent chunk requests
 and a 120s per-request timeout — reasonable against a real GPU server, but
 against 2 vCPUs it meant 8-way contention and every request blowing past the
 timeout before finishing. Defaults were changed to `max_workers=2`,
@@ -324,19 +324,19 @@ notes below before pointing production traffic at it.
 
 ---
 
-# CohereX CLI defaults (this fork)
+# Nassakh CLI defaults (this fork)
 
 The CLI defaults in this checkout were changed from upstream to match the
 primary use case (Arabic transcription with tighter subtitle formatting):
 
 | Flag                      | New default                                     | Upstream default                         | Where                                                                                    |
 | ------------------------- | ----------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `--model`               | `CohereLabs/cohere-transcribe-arabic-07-2026` | `CohereLabs/cohere-transcribe-03-2026` | [`coherex/__main__.py`](../coherex/__main__.py), [`coherex/asr.py`](../coherex/asr.py) |
-| `--language`            | `ar`                                          | *(required, no default)*               | [`coherex/__main__.py`](../coherex/__main__.py)                                         |
-| `--vad_method`          | `silero`                                      | `pyannote`                             | [`coherex/__main__.py`](../coherex/__main__.py)                                         |
-| `--max_line_width`      | `42`                                          | *(none)*                               | [`coherex/__main__.py`](../coherex/__main__.py)                                         |
-| `--max_line_count`      | `2`                                           | *(none)*                               | [`coherex/__main__.py`](../coherex/__main__.py)                                         |
-| `--output_dir` / `-o` | `out-ar/`                                     | `.`                                    | [`coherex/__main__.py`](../coherex/__main__.py)                                         |
+| `--model`               | `CohereLabs/cohere-transcribe-arabic-07-2026` | `CohereLabs/cohere-transcribe-03-2026` | [`nassakh/__main__.py`](../nassakh/__main__.py), [`nassakh/asr.py`](../nassakh/asr.py) |
+| `--language`            | `ar`                                          | *(required, no default)*               | [`nassakh/__main__.py`](../nassakh/__main__.py)                                         |
+| `--vad_method`          | `silero`                                      | `pyannote`                             | [`nassakh/__main__.py`](../nassakh/__main__.py)                                         |
+| `--max_line_width`      | `42`                                          | *(none)*                               | [`nassakh/__main__.py`](../nassakh/__main__.py)                                         |
+| `--max_line_count`      | `2`                                           | *(none)*                               | [`nassakh/__main__.py`](../nassakh/__main__.py)                                         |
+| `--output_dir` / `-o` | `out-ar/`                                     | `.`                                    | [`nassakh/__main__.py`](../nassakh/__main__.py)                                         |
 
 All other flags are unchanged from upstream (see the main README's
 [Common options](../README.md#common-options) table).
@@ -344,7 +344,7 @@ All other flags are unchanged from upstream (see the main README's
 With these defaults, the previously-explicit command:
 
 ```bash
-coherex "{audio_path}" --model CohereLabs/cohere-transcribe-arabic-07-2026 \
+nassakh "{audio_path}" --model CohereLabs/cohere-transcribe-arabic-07-2026 \
   --language ar --vad_method silero --max_line_width 42 --max_line_count 2 \
   -o out-ar/
 ```
@@ -352,9 +352,9 @@ coherex "{audio_path}" --model CohereLabs/cohere-transcribe-arabic-07-2026 \
 is now equivalent to just:
 
 ```bash
-coherex "{audio_path}"
+nassakh "{audio_path}"
 ```
 
 Every flag above can still be overridden per-run in the usual way, e.g.
-`coherex audio.mp3 --language en --model CohereLabs/cohere-transcribe-03-2026 -o out/`
+`nassakh audio.mp3 --language en --model CohereLabs/cohere-transcribe-03-2026 -o out/`
 to fall back to the upstream 14-language model for non-Arabic audio.

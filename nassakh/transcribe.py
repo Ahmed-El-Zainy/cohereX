@@ -5,14 +5,14 @@ import shlex
 
 import torch
 
-from coherex.alignment import align, load_align_model
-from coherex.asr import DEFAULT_MODEL, load_model
-from coherex.audio import load_audio
-from coherex.diarize import DiarizationPipeline, assign_word_speakers
-from coherex.langid import detect_language
-from coherex.schema import AlignedTranscriptionResult, TranscriptionResult
-from coherex.utils import get_writer
-from coherex.log_utils import get_logger
+from nassakh.alignment import align, load_align_model
+from nassakh.asr import DEFAULT_MODEL, load_model
+from nassakh.audio import load_audio
+from nassakh.diarize import DiarizationPipeline, assign_word_speakers
+from nassakh.langid import detect_language
+from nassakh.schema import AlignedTranscriptionResult, TranscriptionResult
+from nassakh.utils import get_writer
+from nassakh.log_utils import get_logger
 
 logger = get_logger(__name__)
 
@@ -134,7 +134,7 @@ def transcribe_task(args: dict, parser: argparse.ArgumentParser):
         )
         results.append((result, audio_path, detected))
 
-    # Unload ASR model / VAD, and stop the vLLM server if CohereX started one.
+    # Unload ASR model / VAD, and stop the vLLM server if Nassakh started one.
     model.shutdown()
     del model
     gc.collect()

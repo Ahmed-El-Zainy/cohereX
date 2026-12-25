@@ -54,7 +54,7 @@ Everything TESTING.md and LLM_DEPLOYMENT.md already require:
 - SSH access to the box working key-based (no interactive password prompt —
   `scripts/toggle_server.sh` calls `ssh` directly, so it needs to connect
   non-interactively)
-- CohereX installed locally with the ML stack (same requirement as
+- Nassakh installed locally with the ML stack (same requirement as
   `main.py` — VAD runs on your machine, not the server)
 
 ## 2. Running it

@@ -1,2 +1,2 @@
 include README.md
-recursive-include coherex/assets *
+recursive-include nassakh/assets *

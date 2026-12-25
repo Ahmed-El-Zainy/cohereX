@@ -1,8 +1,8 @@
 """
-Smoke test for a deployed CohereX vLLM API server.
+Smoke test for a deployed Nassakh vLLM API server.
 
 Checks /health and /v1/models on the server, then runs one or more audio
-files through the real deployed API — coherex.load_model(backend="vllm")
+files through the real deployed API — nassakh.load_model(backend="vllm")
 does local VAD chunking and sends each chunk to the remote server for ASR,
 exactly like the CLI's --backend vllm path. Results are saved to
 api-test-out/ for review.
@@ -28,14 +28,14 @@ from pathlib import Path
 import httpx
 from tqdm import tqdm
 
-from coherex.asr import DEFAULT_MODEL
-from coherex.utils import OUTPUT_FORMATS, get_writer, str2bool
+from nassakh.asr import DEFAULT_MODEL
+from nassakh.utils import OUTPUT_FORMATS, get_writer, str2bool
 
 REPO_ROOT = Path(__file__).resolve().parent
 DEFAULT_SAMPLES_DIR = REPO_ROOT / "samples"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "api-test-out"
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".flac", ".ogg", ".opus", ".webm"}
-# Matches VLLMBackend's default max_workers=2 (coherex/vllm_backend.py) — a
+# Matches VLLMBackend's default max_workers=2 (nassakh/vllm_backend.py) — a
 # smaller --batch_size than the model's own default (8) makes the progress
 # bar tick after every 1-2 chunks instead of jumping straight from 0% to
 # 100% once the whole file is done.
@@ -72,7 +72,7 @@ def check_endpoints(base_url: str, api_key: str) -> None:
 
 class _LiveProgress:
     """A tqdm bar that keeps ticking (elapsed time visibly moving) even
-    between the coarse updates coherex's progress_callback gives us, so a
+    between the coarse updates nassakh's progress_callback gives us, so a
     multi-minute wait on a single chunk still looks alive, not hung."""
 
     def __init__(self, desc: str):
@@ -111,7 +111,7 @@ def transcribe_files(
     max_line_count: int,
     highlight_words: bool,
 ) -> None:
-    import coherex
+    import nassakh
 
     missing = [p for p in audio_files if not p.is_file()]
     if missing:
@@ -120,7 +120,7 @@ def transcribe_files(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"\nLoading vLLM backend at {vllm_url} (model={model})...")
-    asr_model = coherex.load_model(
+    asr_model = nassakh.load_model(
         model_name=model,
         backend="vllm",
         vllm_url=vllm_url,

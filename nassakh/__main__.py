@@ -4,8 +4,8 @@ import platform
 
 import torch
 
-from coherex.utils import optional_float, optional_int, str2bool
-from coherex.log_utils import setup_logging
+from nassakh.utils import optional_float, optional_int, str2bool
+from nassakh.log_utils import setup_logging
 
 # Cohere Transcribe supports exactly these 14 languages (no auto-detection).
 SUPPORTED_LANGUAGES = [
@@ -16,7 +16,7 @@ DEFAULT_MODEL = "CohereLabs/cohere-transcribe-arabic-07-2026"
 DEFAULT_DIARIZE_MODEL = "pyannote/speaker-diarization-community-1"
 
 try:
-    __version__ = importlib.metadata.version("coherex")
+    __version__ = importlib.metadata.version("nassakh")
 except importlib.metadata.PackageNotFoundError:
     __version__ = "0.1.0"
 
@@ -35,9 +35,9 @@ def cli():
 
     # backend / vLLM serving
     parser.add_argument("--backend", type=str, default="local", choices=["local", "vllm"], help="ASR backend: 'local' runs the model in-process; 'vllm' offloads transcription to a vLLM server")
-    parser.add_argument("--vllm_url", type=str, default=None, help="URL of a running vLLM server (e.g. http://localhost:8000). If omitted with --backend vllm, CohereX starts its own vLLM server and stops it when finished")
+    parser.add_argument("--vllm_url", type=str, default=None, help="URL of a running vLLM server (e.g. http://localhost:8000). If omitted with --backend vllm, Nassakh starts its own vLLM server and stops it when finished")
     parser.add_argument("--vllm_api_key", type=str, default=None, help="API key for the vLLM server, if it requires one (defaults to the VLLM_API_KEY env var)")
-    parser.add_argument("--vllm_args", type=str, default=None, help="extra arguments passed to 'vllm serve' when CohereX launches its own server, e.g. \"--max-model-len 448 --gpu-memory-utilization 0.8\"")
+    parser.add_argument("--vllm_args", type=str, default=None, help="extra arguments passed to 'vllm serve' when Nassakh launches its own server, e.g. \"--max-model-len 448 --gpu-memory-utilization 0.8\"")
 
     parser.add_argument("--output_dir", "-o", type=str, default="out-ar/", help="directory to save the outputs")
     parser.add_argument("--output_format", "-f", type=str, default="all", choices=["all", "srt", "vtt", "txt", "tsv", "json", "aud"], help="format of the output file; if not specified, all available formats will be produced")
@@ -80,7 +80,7 @@ def cli():
     parser.add_argument("--hf_token", type=str, default=None, help="HuggingFace Access Token to access the gated Cohere and PyAnnote models")
 
     parser.add_argument("--print_progress", type=str2bool, default=False, help="if True, progress will be printed in transcribe() and align() methods.")
-    parser.add_argument("--version", "-V", action="version", version=f"%(prog)s {__version__}", help="Show coherex version information and exit")
+    parser.add_argument("--version", "-V", action="version", version=f"%(prog)s {__version__}", help="Show nassakh version information and exit")
     parser.add_argument("--python-version", "-P", action="version", version=f"Python {platform.python_version()} ({platform.python_implementation()})", help="Show python version information and exit")
     # fmt: on
 
@@ -96,7 +96,7 @@ def cli():
     else:
         setup_logging(level="warning")
 
-    from coherex.transcribe import transcribe_task
+    from nassakh.transcribe import transcribe_task
 
     transcribe_task(args, parser)
 

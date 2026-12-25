@@ -1,22 +1,23 @@
 <p align="center">
-  <img src="coherex/assets/images/logo-coherex.png" alt="CohereX" width="420">
+  <img src="nassakh/assets/images/logo-nassakh.svg" alt="Nassakh" width="420">
 </p>
 
 <p align="center">
-  <a href="https://colab.research.google.com/github/Ahmed-El-Zainy/cohereX/blob/main/notebooks/coherex_colab.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
+  <a href="https://colab.research.google.com/github/Ahmed-El-Zainy/cohereX/blob/main/notebooks/nassakh_colab.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
 </p>
 
-# CohereX
+# Nassakh (نسّاخ)
 
 Speech transcription with word-level timestamps and speaker diarization, built on the
 [Cohere Transcribe](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026) ASR model.
 
 Cohere Transcribe produces accurate text but no timestamps, no speaker labels, and no
-language detection. CohereX adds those around it, reusing the
+language detection. Nassakh adds those around it, reusing the
 [WhisperX](https://github.com/m-bain/whisperX) pipeline design.
 
 This project is based on [CohereX](https://github.com/bakrianoo/cohereX) by Abu Bakr Soliman, and is
-maintained separately by Ahmed ElZainy.
+maintained separately by Ahmed ElZainy. It was itself called CohereX until December 2026, and the
+meeting-minutes service (`coherex_minutes`, `COHEREX_*` settings) keeps that name.
 
 ## Features
 
@@ -54,19 +55,19 @@ hf auth login
 pip install "git+https://github.com/Ahmed-El-Zainy/cohereX.git"
 ```
 
-Install from this repository, not with `pip install coherex`: that name on PyPI is the original
-project and does not include the changes made here.
+Nassakh is not on PyPI yet, so install it from this repository. The `coherex` package on PyPI is the
+original project and does not include the changes made here.
 
 For automatic language detection, include the optional extra:
 
 ```bash
-pip install "coherex[langid] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+pip install "nassakh[langid] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
 ```
 
 To enable everything (language detection and the vLLM backend), use:
 
 ```bash
-pip install "coherex[all] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+pip install "nassakh[all] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
 ```
 
 To work from source instead:
@@ -84,25 +85,25 @@ GPU is strongly recommended. On CPU the model runs but is slow.
 Transcribe a file and write all output formats to `out/`:
 
 ```bash
-coherex audio.mp3 --language en -o out/
+nassakh audio.mp3 --language en -o out/
 ```
 
 Add speaker labels:
 
 ```bash
-coherex audio.mp3 --language en --diarize -o out/
+nassakh audio.mp3 --language en --diarize -o out/
 ```
 
-Let CohereX detect the language (needs the `langid` extra):
+Let Nassakh detect the language (needs the `langid` extra):
 
 ```bash
-coherex audio.mp3 --language auto -o out/
+nassakh audio.mp3 --language auto -o out/
 ```
 
 Produce only an SRT with two lines per cue:
 
 ```bash
-coherex audio.mp3 --language en -f srt --max_line_width 42 --max_line_count 2 -o out/
+nassakh audio.mp3 --language en -f srt --max_line_width 42 --max_line_count 2 -o out/
 ```
 
 `--language` is required. Cohere Transcribe has no built-in language detection, and passing
@@ -123,7 +124,7 @@ model (`en`, `ar`, and Arabic-English code-switched audio), with `--language ar`
 default. Pass `--model` / `--language` to use a different Cohere ASR model:
 
 ```bash
-coherex audio.mp3 --model CohereLabs/cohere-transcribe-03-2026 --language en -o out/
+nassakh audio.mp3 --model CohereLabs/cohere-transcribe-03-2026 --language en -o out/
 ```
 
 The upstream 14-language base model is
@@ -138,41 +139,41 @@ The upstream 14-language base model is
 Both take the same options and need `transformers>=5.27.0`:
 
 ```bash
-pip install "coherex[transcribe2] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
-coherex audio.mp3 --model CohereLabs/cohere-transcribe-2.0 --language ar -o out/
+pip install "nassakh[transcribe2] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+nassakh audio.mp3 --model CohereLabs/cohere-transcribe-2.0 --language ar -o out/
 ```
 
 - `--transcript_mode clean` drops fillers and repeated words; the default, `verbatim`, keeps them.
 - `--punctuation false` is not supported: 2.0 always writes punctuation.
-- Word timestamps still come from CohereX's own alignment step, not from the model.
+- Word timestamps still come from Nassakh's own alignment step, not from the model.
 - vLLM needs a version that supports this architecture (0.36.0 does) and reads the weights from
   `CohereLabs/cohere-transcribe-2.0-vllm` or `CohereLabs/cohere-transcribe-2.0-nano-vllm`.
-  CohereX picks the matching repo when it starts the server
+  Nassakh picks the matching repo when it starts the server
   itself; for a server you run, pass the name it serves as `--model`.
 
 To compare it with the Arabic model on your own audio, use the
 [Colab notebook](notebooks/cohere_transcribe_2_colab.ipynb).
 
-CohereX reads the supported languages from the model itself where it lists them, so `--language` is validated
+Nassakh reads the supported languages from the model itself where it lists them, so `--language` is validated
 against whatever the chosen model accepts (`en`, `ar` for the Arabic model), and
 `--language auto` only probes those.
 
 ## Serving with vLLM
 
 By default the ASR model runs in-process (`--backend local`). For higher throughput you can
-run transcription on a [vLLM](https://docs.vllm.ai) server instead (`pip install "coherex[vllm] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"`).
+run transcription on a [vLLM](https://docs.vllm.ai) server instead (`pip install "nassakh[vllm] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"`).
 Alignment and diarization still run locally either way.
 
-Point CohereX at a server you already run:
+Point Nassakh at a server you already run:
 
 ```bash
-coherex audio.mp3 --language en --backend vllm --vllm_url http://localhost:8000
+nassakh audio.mp3 --language en --backend vllm --vllm_url http://localhost:8000
 ```
 
-Or let **CohereX start its own vLLM** server and shut it down automatically when the run finishes:
+Or let **Nassakh start its own vLLM** server and shut it down automatically when the run finishes:
 
 ```bash
-coherex audio.mp3 --language en --backend vllm
+nassakh audio.mp3 --language en --backend vllm
 ```
 
 Add `--vllm_api_key` if the server requires one, and `--vllm_args` to pass extra
@@ -212,27 +213,27 @@ narrative account of how this whole deployment came together, see
 | `--min_speakers` / `--max_speakers` | none                  | Constrain the speaker count for diarization.                                              |
 | `--hf_token`                          | none                  | Hugging Face token (or use`hf auth login`).                                             |
 
-Run `coherex --help` for the full list.
+Run `nassakh --help` for the full list.
 
 ## Python API
 
 ```python
-import coherex
+import nassakh
 
-model = coherex.load_model(device="cuda", compute_type="bfloat16", vad_method="pyannote")
+model = nassakh.load_model(device="cuda", compute_type="bfloat16", vad_method="pyannote")
 
 # 1. Transcribe (segment-level timestamps from VAD)
 result = model.transcribe("audio.mp3", language="en", batch_size=8)
 
 # 2. Word-level timestamps
-align_model, metadata = coherex.load_align_model("en", device="cuda")
-result = coherex.align(result["segments"], align_model, metadata, "audio.mp3", "cuda")
+align_model, metadata = nassakh.load_align_model("en", device="cuda")
+result = nassakh.align(result["segments"], align_model, metadata, "audio.mp3", "cuda")
 
 # 3. Speaker labels
-from coherex.diarize import DiarizationPipeline
+from nassakh.diarize import DiarizationPipeline
 diarizer = DiarizationPipeline(device="cuda")
 speakers = diarizer("audio.mp3")
-result = coherex.assign_word_speakers(speakers, result)
+result = nassakh.assign_word_speakers(speakers, result)
 
 for seg in result["segments"]:
     print(seg["start"], seg["end"], seg.get("speaker"), seg["text"])
@@ -241,8 +242,8 @@ for seg in result["segments"]:
 To detect the language from audio:
 
 ```python
-model = coherex.load_model(device="cuda")
-language = coherex.detect_language(model, "audio.mp3")
+model = nassakh.load_model(device="cuda")
+language = nassakh.detect_language(model, "audio.mp3")
 result = model.transcribe("audio.mp3", language=language)
 ```
 
@@ -285,7 +286,7 @@ JSON contains segments and a flat `word_segments` list, each word carrying `star
 
 ## How it fits together
 
-Only the ASR-specific pieces are unique to CohereX:
+Only the ASR-specific pieces are unique to Nassakh:
 
 - `asr.py` — loads Cohere Transcribe and transcribes VAD chunks.
 - `transcribe.py` — the end-to-end pipeline.

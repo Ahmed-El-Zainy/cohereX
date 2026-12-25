@@ -69,7 +69,7 @@ and pyannote-audio, and why a bare checkout fails with
 `ModuleNotFoundError: No module named 'pyannote'`.
 
 It is still useful for checking **model quality** against a clip — but run it
-**on the server**, where `coherex` and its dependencies are already installed
+**on the server**, where `nassakh` and its dependencies are already installed
 (DEPLOYMENT.md §4), not on a laptop:
 
 ```bash
@@ -181,7 +181,7 @@ After deploy, use [`deploy/README.md`](../deploy/README.md) §5 with a real sign
 
 # Testing a deployed ASR API with main.py
 
-`main.py` (repo root) is a smoke-test script for a running CohereX vLLM
+`main.py` (repo root) is a smoke-test script for a running Nassakh vLLM
 server — it hits the real HTTP API, not a mock, and saves what it gets back
 so you can review it. This documents every step to run it, all its flags,
 and what to expect. For how the server itself was built and deployed, see
@@ -192,27 +192,27 @@ and what to expect. For how the server itself was built and deployed, see
 1. `GET /health` and `GET /v1/models` against the server, printing the
    result — a fast way to confirm the server is up before waiting on a real
    transcription.
-2. For each audio file: calls `coherex.load_model(backend="vllm")`, which
+2. For each audio file: calls `nassakh.load_model(backend="vllm")`, which
    does local VAD chunking (splits audio into ≤30s segments) and sends each
    chunk to the remote server's `/v1/audio/transcriptions` endpoint — the
    exact same path the CLI's `--backend vllm` flag uses.
 3. Saves the transcript to `api-test-out/` in **every** output format
-   CohereX supports by default — `.txt`, `.srt`, `.vtt`, `.tsv`, `.json`,
-   `.aud` — using the project's own writers (`coherex.utils.get_writer`), the
+   Nassakh supports by default — `.txt`, `.srt`, `.vtt`, `.tsv`, `.json`,
+   `.aud` — using the project's own writers (`nassakh.utils.get_writer`), the
    same code the CLI itself uses. Narrow it to one format with
    `--output_format`.
 4. Shows a live progress bar while it waits (see [Progress bar](#progress-bar) below).
 
 ## 1. Prerequisites
 
-- A deployed CohereX vLLM server (see [DEPLOYMENT.md](DEPLOYMENT.md)) — you
+- A deployed Nassakh vLLM server (see [DEPLOYMENT.md](DEPLOYMENT.md)) — you
   need its URL and API key.
-- CohereX installed locally with the ML stack (`pip install -e .` or
-  `pip install coherex`) — `main.py` imports `coherex` directly, so this is
+- Nassakh installed locally with the ML stack (`pip install -e .` or
+  `pip install "git+https://github.com/Ahmed-El-Zainy/cohereX.git"`) — `main.py` imports `nassakh` directly, so this is
   not optional even though transcription itself runs on the remote server;
   VAD and audio loading happen on your machine.
 - `httpx` and `tqdm` available (both already pulled in transitively by
-  CohereX's own dependencies — nothing extra to install).
+  Nassakh's own dependencies — nothing extra to install).
 
 ## 2. One-time setup: `.env`
 
@@ -252,7 +252,7 @@ python main.py
 # just these files, from anywhere on disk
 python main.py path/to/one.mp3 other.wav
 
-# override language/model per run (defaults come from coherex/__main__.py:
+# override language/model per run (defaults come from nassakh/__main__.py:
 # arabic-07-2026 model, language "ar")
 python main.py --language ar --model CohereLabs/cohere-transcribe-03-2026 clip.mp3
 
@@ -288,7 +288,7 @@ hung. `main.py` handles this two ways:
 - **Live elapsed-time ticker**: a background thread refreshes the bar every
   second regardless of whether any real progress has happened, so the
   `[MM:SS<...]` elapsed counter is always visibly moving.
-- **Real percentage jumps**: wired to coherex's `progress_callback`, firing
+- **Real percentage jumps**: wired to nassakh's `progress_callback`, firing
   every `--batch_size` chunks (default 2) rather than only once at the very
   end.
 
@@ -300,9 +300,9 @@ batch finishes, then continues — rather than looking frozen for the entire
 ## 4. Reading the output
 
 For each input file `name.ext`, by default (`--output_format all`) **six**
-files land in `--output_dir` (`api-test-out/`), one per format CohereX
+files land in `--output_dir` (`api-test-out/`), one per format Nassakh
 supports, all written by the project's real writers
-(`coherex/utils.py`'s `get_writer`) — not hand-rolled formatting in
+(`nassakh/utils.py`'s `get_writer`) — not hand-rolled formatting in
 `main.py`:
 
 | File          | Format               | Notes                                                                                 |
@@ -315,23 +315,23 @@ supports, all written by the project's real writers
 | `name.aud`  | Audacity label track | importable directly as labels in Audacity                                             |
 
 **No word-level alignment here** — this script only exercises the raw ASR
-API (`coherex.load_model(backend="vllm")` + `.transcribe()`), not the full
+API (`nassakh.load_model(backend="vllm")` + `.transcribe()`), not the full
 CLI pipeline's separate alignment step. That means `.srt`/`.vtt` cues are
 one per VAD segment (up to ~30s each) rather than tightly split by
 `--max_line_width`/`--max_line_count` at the word level — those two flags
 still apply (segments longer than `--max_line_width` get soft-wrapped) but
 without word timestamps to snap to, so don't expect the same subtitle
 polish as the full CLI. For word-aligned subtitles, run the main
-`coherex` CLI itself with `--backend vllm` pointing at the same server
+`nassakh` CLI itself with `--backend vllm` pointing at the same server
 (see the main [README](../README.md#serving-with-vllm)) — that runs
 alignment locally after the same remote ASR call this script makes.
 
 Pass `--output_format <fmt>` to write just one file instead of all six —
 see [§5](#5-example-commands-config-recipes) for examples.
 
-This "all six, `.aud` included" behavior lives in `coherex/utils.py`'s
+This "all six, `.aud` included" behavior lives in `nassakh/utils.py`'s
 `get_writer` itself (its `OUTPUT_FORMATS` list), not in `main.py` — so
-`coherex audio.mp3` (the real CLI, default `-f all`) writes the same six
+`nassakh audio.mp3` (the real CLI, default `-f all`) writes the same six
 files, not just five.
 
 The console also prints each segment as `[start --> end] text` after the
@@ -395,7 +395,7 @@ python main.py samples/saudi_business_03min.mp3 \
 # Underline each word as spoken in srt/vtt — a no-op here (see the flag
 # table above: this script doesn't run alignment, so there's no word-level
 # timing to underline), kept only for flag parity with the real CLI.
-# Note: str2bool (coherex/utils.py) only accepts "True"/"False", capitalized.
+# Note: str2bool (nassakh/utils.py) only accepts "True"/"False", capitalized.
 python main.py samples/saudi_business_03min.mp3 --output_format srt --highlight_words True
 
 # Just confirm the server is up and which model it's serving — no transcription
@@ -405,7 +405,7 @@ python main.py --skip_transcribe
 ### The real CLI, for comparison
 
 `get_writer`'s "all means every format, `.aud` included" behavior lives in
-`coherex/utils.py`, not in `main.py` — so the actual `coherex` CLI, run
+`nassakh/utils.py`, not in `main.py` — so the actual `nassakh` CLI, run
 against the same server with `--backend vllm`, writes the same six files
 plus real word-level alignment (which `main.py` intentionally skips — see
 [§4](#4-reading-the-output)):
@@ -415,7 +415,7 @@ plus real word-level alignment (which `main.py` intentionally skips — see
 # it into the shell too so these vars are actually set:
 set -a && source .env && set +a
 
-coherex samples/saudi_business_03min.mp3 --backend vllm \
+nassakh samples/saudi_business_03min.mp3 --backend vllm \
   --vllm_url "$COHEREX_VLLM_URL" --vllm_api_key "$COHEREX_VLLM_API_KEY" \
   -o out-ar/
 # -> out-ar/saudi_business_03min.{txt,srt,vtt,tsv,json,aud}, word-aligned
@@ -437,7 +437,7 @@ coherex samples/saudi_business_03min.mp3 --backend vllm \
   DEPLOYMENT.md §9. If it's stuck well past ~5 minutes on one chunk with no
   jump at all, check the server side (`journalctl -u coherex-vllm -f`) for
   an OOM kill or crash — the client will eventually hit its own timeout
-  (`coherex/vllm_backend.py`'s `VLLMBackend` defaults to `timeout=300.0`)
+  (`nassakh/vllm_backend.py`'s `VLLMBackend` defaults to `timeout=300.0`)
   and raise rather than hang forever.
 - **`FileNotFoundError: Audio file(s) not found: ...`**: a positional path
   doesn't exist — checked up front, before any model loading, so this fails

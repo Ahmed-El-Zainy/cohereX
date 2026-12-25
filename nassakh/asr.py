@@ -7,10 +7,10 @@ import torch
 import transformers
 from transformers import AutoProcessor, CohereAsrForConditionalGeneration, PretrainedConfig
 
-from coherex.audio import SAMPLE_RATE, load_audio
-from coherex.schema import SingleSegment, TranscriptionResult, ProgressCallback
-from coherex.vads import Vad, Silero, Pyannote
-from coherex.log_utils import get_logger
+from nassakh.audio import SAMPLE_RATE, load_audio
+from nassakh.schema import SingleSegment, TranscriptionResult, ProgressCallback
+from nassakh.vads import Vad, Silero, Pyannote
+from nassakh.log_utils import get_logger
 
 logger = get_logger(__name__)
 
@@ -205,7 +205,7 @@ class CohereAsrPipeline:
         return {"segments": segments, "language": language}
 
     def shutdown(self):
-        """Release the ASR backend. Stops a vLLM server if CohereX started one."""
+        """Release the ASR backend. Stops a vLLM server if Nassakh started one."""
         if self.backend is not None:
             self.backend.shutdown()
 
@@ -305,9 +305,9 @@ def load_model(
         backend: 'local' runs the model in-process; 'vllm' offloads transcription
             to a vLLM server.
         vllm_url: URL of a running vLLM server. If None with backend='vllm',
-            CohereX starts (and later stops) its own vLLM server.
+            Nassakh starts (and later stops) its own vLLM server.
         vllm_api_key: API key for the vLLM server, if it requires one.
-        vllm_args: Extra 'vllm serve' arguments used when CohereX launches its
+        vllm_args: Extra 'vllm serve' arguments used when Nassakh launches its
             own server (e.g. ['--max-model-len', '448']).
 
     Returns:
@@ -384,7 +384,7 @@ def load_model(
 
 def _build_vllm_backend(model_name, vllm_url, vllm_api_key, vllm_args, transcript_mode=None):
     """Connect to a vLLM server, or start one if no URL is given."""
-    from coherex.vllm_backend import ManagedVLLMServer, VLLMBackend
+    from nassakh.vllm_backend import ManagedVLLMServer, VLLMBackend
 
     if vllm_url:
         logger.info(f"Using vLLM backend at {vllm_url}")

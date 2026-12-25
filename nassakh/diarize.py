@@ -4,9 +4,9 @@ from pyannote.audio import Pipeline
 from typing import Optional, Union, List, Tuple
 import torch
 
-from coherex.audio import load_audio, SAMPLE_RATE
-from coherex.schema import TranscriptionResult, AlignedTranscriptionResult, ProgressCallback
-from coherex.log_utils import get_logger
+from nassakh.audio import load_audio, SAMPLE_RATE
+from nassakh.schema import TranscriptionResult, AlignedTranscriptionResult, ProgressCallback
+from nassakh.log_utils import get_logger
 
 logger = get_logger(__name__)
 

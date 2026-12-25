@@ -5,7 +5,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from coherex.utils import exact_div
+from nassakh.utils import exact_div
 
 # hard-coded audio hyperparameters
 SAMPLE_RATE = 16000

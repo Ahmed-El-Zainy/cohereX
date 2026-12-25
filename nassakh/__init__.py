@@ -2,7 +2,7 @@ import importlib
 
 
 def _lazy_import(name):
-    module = importlib.import_module(f"coherex.{name}")
+    module = importlib.import_module(f"nassakh.{name}")
     return module
 
 
@@ -38,7 +38,7 @@ def detect_language(*args, **kwargs):
 
 def setup_logging(*args, **kwargs):
     """
-    Configure logging for CohereX.
+    Configure logging for Nassakh.
 
     Args:
         level: Logging level (debug, info, warning, error, critical). Default: warning

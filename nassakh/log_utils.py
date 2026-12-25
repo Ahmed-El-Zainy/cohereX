@@ -11,13 +11,13 @@ def setup_logging(
     log_file: Optional[str] = None,
 ) -> None:
     """
-    Configure logging for CohereX.
+    Configure logging for Nassakh.
 
     Args:
         level: Logging level (debug, info, warning, error, critical). Default: info
         log_file: Optional path to log file. If None, logs only to console.
     """
-    logger = logging.getLogger("coherex")
+    logger = logging.getLogger("nassakh")
 
     logger.handlers.clear()
 
@@ -57,11 +57,11 @@ def get_logger(name: str) -> logging.Logger:
         name: Logger name (typically __name__ from calling module)
 
     Returns:
-        Logger instance configured with CohereX settings
+        Logger instance configured with Nassakh settings
     """
-    coherex_logger = logging.getLogger("coherex")
-    if not coherex_logger.handlers:
+    nassakh_logger = logging.getLogger("nassakh")
+    if not nassakh_logger.handlers:
         setup_logging()
 
-    logger_name = "coherex" if name == "__main__" else name
+    logger_name = "nassakh" if name == "__main__" else name
     return logging.getLogger(logger_name)
