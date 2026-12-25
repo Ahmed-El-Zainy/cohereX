@@ -77,6 +77,7 @@ def transcribe_task(args: dict, parser: argparse.ArgumentParser):
     asr_options = {
         "punctuation": args.pop("punctuation"),
         "max_new_tokens": args.pop("max_new_tokens"),
+        "transcript_mode": args.pop("transcript_mode"),
     }
 
     writer = get_writer(output_format, output_dir)

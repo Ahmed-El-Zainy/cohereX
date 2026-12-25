@@ -4,7 +4,8 @@ from typing import List, Optional, Union
 
 import numpy as np
 import torch
-from transformers import AutoProcessor, CohereAsrForConditionalGeneration
+import transformers
+from transformers import AutoProcessor, CohereAsrForConditionalGeneration, PretrainedConfig
 
 from coherex.audio import SAMPLE_RATE, load_audio
 from coherex.schema import SingleSegment, TranscriptionResult, ProgressCallback
@@ -15,8 +16,20 @@ logger = get_logger(__name__)
 
 DEFAULT_MODEL = "CohereLabs/cohere-transcribe-arabic-07-2026"
 
-# Fallback language set used by the vLLM backend, which cannot read the model
-# config locally. Matches the base Cohere Transcribe model.
+# Cohere Transcribe 2.0 is a separate architecture in transformers, with its own
+# model class and input format.
+V2_MODEL_TYPE = "cohere_asr_v2"
+TRANSCRIPT_MODES = ("verbatim", "clean")
+
+# vLLM reads 2.0 from a repackaged repo (same weights, different layout).
+VLLM_REPOS = {
+    "CohereLabs/cohere-transcribe-2.0": "CohereLabs/cohere-transcribe-2.0-vllm",
+    "CohereLabs/cohere-transcribe-2.0-nano": "CohereLabs/cohere-transcribe-2.0-nano-vllm",
+}
+
+# Fallback language set for models whose config lists no languages (2.0) and for
+# the vLLM backend, which cannot read the model config locally. Matches the base
+# Cohere Transcribe model and 2.0.
 DEFAULT_SUPPORTED_LANGUAGES = [
     "en", "fr", "de", "es", "it", "pt", "nl", "pl", "el", "ar", "ja", "zh", "vi", "ko",
 ]
@@ -27,6 +40,9 @@ class CohereAsrOptions:
     """Decoding options for the Cohere Transcribe model."""
     punctuation: bool = True
     max_new_tokens: int = 256
+    # 2.0 only: "verbatim" keeps fillers and repetitions, "clean" drops them.
+    # None uses the model's default (verbatim).
+    transcript_mode: Optional[str] = None
 
 
 class CohereAsrPipeline:
@@ -59,6 +75,7 @@ class CohereAsrPipeline:
         self.preset_language = language
         self.batch_size = batch_size
         self.backend = backend
+        self.is_v2 = getattr(getattr(model, "config", None), "model_type", None) == V2_MODEL_TYPE
         if isinstance(device, torch.device):
             self.device = device
         else:
@@ -66,7 +83,9 @@ class CohereAsrPipeline:
         if backend is not None:
             self.supported_languages = list(backend.supported_languages)
         else:
-            self.supported_languages = list(getattr(model.config, "supported_languages", []))
+            self.supported_languages = list(getattr(model.config, "supported_languages", None) or [])
+            if self.is_v2 and not self.supported_languages:
+                self.supported_languages = list(DEFAULT_SUPPORTED_LANGUAGES)
 
     def _validate_language(self, language: Optional[str]) -> str:
         if language is None:
@@ -86,13 +105,23 @@ class CohereAsrPipeline:
         """Transcribe a batch of ≤chunk_size-second waveform slices in one forward pass."""
         if self.backend is not None:
             return self.backend.transcribe_batch(waveforms, language)
-        inputs = self.processor(
-            waveforms,
-            sampling_rate=SAMPLE_RATE,
-            return_tensors="pt",
-            language=language,
-            punctuation=self.options.punctuation,
-        )
+        if self.is_v2:
+            inputs = self.processor.apply_transcription_request(
+                waveforms,
+                language=language,
+                transcript_mode=self.options.transcript_mode or "verbatim",
+            )
+            # 2.0 reads the language back from the generated tokens instead.
+            decode_kwargs = {}
+        else:
+            inputs = self.processor(
+                waveforms,
+                sampling_rate=SAMPLE_RATE,
+                return_tensors="pt",
+                language=language,
+                punctuation=self.options.punctuation,
+            )
+            decode_kwargs = {"language": language}
         # Each slice is ≤chunk_size (< model's 35s limit) so it maps to a single
         # internal audio chunk; audio_chunk_index lets decode() regroup per slice.
         audio_chunk_index = inputs.get("audio_chunk_index")
@@ -105,7 +134,7 @@ class CohereAsrPipeline:
             outputs,
             skip_special_tokens=True,
             audio_chunk_index=audio_chunk_index,
-            language=language,
+            **decode_kwargs,
         )
         if isinstance(texts, str):
             texts = [texts]
@@ -196,6 +225,47 @@ def _resolve_dtype(compute_type: str, device: str) -> torch.dtype:
     return mapping[compute_type]
 
 
+def _read_model_type(model_name: str, **hub_kwargs) -> Optional[str]:
+    """Read ``model_type`` from a checkpoint's config.json.
+
+    Reads the raw config rather than using AutoConfig, which fails with a generic
+    error on architectures the installed transformers does not know.
+    """
+    config, _ = PretrainedConfig.get_config_dict(model_name, **hub_kwargs)
+    return config.get("model_type")
+
+
+def _model_class(model_type: Optional[str]):
+    if model_type != V2_MODEL_TYPE:
+        return CohereAsrForConditionalGeneration
+    model_class = getattr(transformers, "CohereAsrV2ForConditionalGeneration", None)
+    if model_class is None:
+        raise RuntimeError(
+            "Cohere Transcribe 2.0 needs transformers>=5.27.0 and Python 3.11+ "
+            f"(found transformers {transformers.__version__}). "
+            'Install it with: pip install "transformers>=5.27.0"'
+        )
+    return model_class
+
+
+def _check_options(options: CohereAsrOptions, is_v2: bool, backend: str):
+    """Reject options the chosen model would silently ignore."""
+    if options.transcript_mode is not None:
+        if options.transcript_mode not in TRANSCRIPT_MODES:
+            raise ValueError(
+                f"Invalid transcript_mode: {options.transcript_mode!r}. "
+                f"Choose from: {', '.join(TRANSCRIPT_MODES)}."
+            )
+        # A vLLM server may serve 2.0 under any name, so only the local backend
+        # knows for certain that the model is an older one.
+        if backend == "local" and not is_v2:
+            raise ValueError("transcript_mode is only supported by Cohere Transcribe 2.0 models.")
+    if is_v2 and not options.punctuation:
+        raise ValueError(
+            "Cohere Transcribe 2.0 always writes punctuation; punctuation=False is not supported."
+        )
+
+
 def load_model(
     model_name: str = DEFAULT_MODEL,
     device: str = "cpu",
@@ -224,7 +294,8 @@ def load_model(
         compute_type: 'default', 'bfloat16', 'float16', or 'float32'.
         language: Optional preset language code (required at transcribe time).
         batch_size: Number of VAD chunks to transcribe per generate() call.
-        asr_options: Overrides for CohereAsrOptions (e.g. punctuation, max_new_tokens).
+        asr_options: Overrides for CohereAsrOptions (e.g. punctuation, max_new_tokens,
+            transcript_mode).
         vad_model: A manually assigned VAD model (takes priority over vad_method).
         vad_method: 'pyannote' or 'silero'.
         vad_options: Overrides for VAD parameters.
@@ -242,38 +313,41 @@ def load_model(
     Returns:
         A CohereAsrPipeline.
     """
+    default_asr_options = {"punctuation": True, "max_new_tokens": 256}
+    if asr_options is not None:
+        default_asr_options.update(asr_options)
+    options = CohereAsrOptions(**default_asr_options)
+
     remote_backend = None
     if backend == "vllm":
-        remote_backend = _build_vllm_backend(model_name, vllm_url, vllm_api_key, vllm_args)
+        _check_options(options, "cohere-transcribe-2.0" in model_name, backend)
+        remote_backend = _build_vllm_backend(
+            model_name, vllm_url, vllm_api_key, vllm_args, options.transcript_mode
+        )
         model = None
         processor = None
     elif backend == "local":
         dtype = _resolve_dtype(compute_type, device)
         target_device = f"cuda:{device_index}" if device == "cuda" else device
 
-        processor = AutoProcessor.from_pretrained(
-            model_name,
-            cache_dir=download_root,
-            local_files_only=local_files_only,
-            token=use_auth_token,
-        )
-        model = CohereAsrForConditionalGeneration.from_pretrained(
-            model_name,
-            torch_dtype=dtype,
-            cache_dir=download_root,
-            local_files_only=local_files_only,
-            token=use_auth_token,
+        hub_kwargs = {
+            "cache_dir": download_root,
+            "local_files_only": local_files_only,
+            "token": use_auth_token,
+        }
+        model_type = _read_model_type(model_name, **hub_kwargs)
+        model_class = _model_class(model_type)
+        _check_options(options, model_type == V2_MODEL_TYPE, backend)
+
+        processor = AutoProcessor.from_pretrained(model_name, **hub_kwargs)
+        model = model_class.from_pretrained(
+            model_name, torch_dtype=dtype, **hub_kwargs
         ).to(target_device)
         model.eval()
     else:
         raise ValueError(f"Invalid backend: {backend!r}. Choose 'local' or 'vllm'.")
 
     target_device = f"cuda:{device_index}" if device == "cuda" else device
-
-    default_asr_options = {"punctuation": True, "max_new_tokens": 256}
-    if asr_options is not None:
-        default_asr_options.update(asr_options)
-    options = CohereAsrOptions(**default_asr_options)
 
     default_vad_options = {
         "chunk_size": 30,  # kept below Cohere's 35s hard limit
@@ -308,7 +382,7 @@ def load_model(
     )
 
 
-def _build_vllm_backend(model_name, vllm_url, vllm_api_key, vllm_args):
+def _build_vllm_backend(model_name, vllm_url, vllm_api_key, vllm_args, transcript_mode=None):
     """Connect to a vLLM server, or start one if no URL is given."""
     from coherex.vllm_backend import ManagedVLLMServer, VLLMBackend
 
@@ -319,8 +393,10 @@ def _build_vllm_backend(model_name, vllm_url, vllm_api_key, vllm_args):
             model=model_name,
             api_key=vllm_api_key,
             supported_languages=DEFAULT_SUPPORTED_LANGUAGES,
+            transcript_mode=transcript_mode,
         )
 
+    model_name = VLLM_REPOS.get(model_name, model_name)
     server = ManagedVLLMServer(model_name, api_key=vllm_api_key, extra_args=vllm_args).start()
     return VLLMBackend(
         base_url=server.base_url,
@@ -328,4 +404,5 @@ def _build_vllm_backend(model_name, vllm_url, vllm_api_key, vllm_args):
         api_key=vllm_api_key,
         supported_languages=DEFAULT_SUPPORTED_LANGUAGES,
         server=server,
+        transcript_mode=transcript_mode,
     )

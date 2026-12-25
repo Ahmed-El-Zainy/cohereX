@@ -40,6 +40,8 @@ Issues = "https://github.com/bakrianoo/cohereX/issues"
 
 [project.optional-dependencies]
 dev = ["pytest"]
+# Cohere Transcribe 2.0. transformers 5.27+ requires Python 3.11+.
+transcribe2 = ["transformers>=5.27.0"]
 langid = ["langdetect>=1.0.9"]
 vllm = ["httpx>=0.27.0", "vllm[audio]>=0.19.0"]
 minutes-api = [

@@ -47,7 +47,8 @@ def cli():
     parser.add_argument("--language", type=str, default="ar", choices=SUPPORTED_LANGUAGES + ["auto"], help="language spoken in the audio (use a code, or 'auto' to detect by probing the model)")
 
     # ASR params
-    parser.add_argument("--punctuation", type=str2bool, default=True, help="whether to produce punctuation and casing; if False, output is lower-cased with no punctuation")
+    parser.add_argument("--punctuation", type=str2bool, default=True, help="whether to produce punctuation and casing; if False, output is lower-cased with no punctuation (not supported by Cohere Transcribe 2.0)")
+    parser.add_argument("--transcript_mode", type=str, default=None, choices=["verbatim", "clean"], help="Cohere Transcribe 2.0 only: 'verbatim' keeps fillers and repetitions, 'clean' drops them; if not specified, the model default (verbatim) is used")
     parser.add_argument("--max_new_tokens", type=int, default=256, help="maximum number of tokens to generate per audio chunk")
 
     # alignment params

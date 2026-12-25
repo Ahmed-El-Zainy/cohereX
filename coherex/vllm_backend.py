@@ -140,6 +140,7 @@ class VLLMBackend:
         timeout: float = 300.0,
         server: Optional[ManagedVLLMServer] = None,
         max_workers: int = 2,
+        transcript_mode: Optional[str] = None,
     ):
         _require_httpx()
         self.base_url = base_url.rstrip("/")
@@ -148,6 +149,7 @@ class VLLMBackend:
         self.api_key = api_key
         self.supported_languages = list(supported_languages or [])
         self.max_workers = max_workers
+        self.transcript_mode = transcript_mode
         self._server = server
         self._client = httpx.Client(timeout=timeout)
 
@@ -156,11 +158,14 @@ class VLLMBackend:
         sf.write(buffer, waveform, SAMPLE_RATE, format="WAV", subtype="PCM_16")
         buffer.seek(0)
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        data = {"model": self.model, "language": language}
+        if self.transcript_mode is not None:
+            data["transcript_mode"] = self.transcript_mode
         response = self._client.post(
             self.url,
             headers=headers,
             files={"file": ("chunk.wav", buffer, "audio/wav")},
-            data={"model": self.model, "language": language},
+            data=data,
         )
         response.raise_for_status()
         return response.json().get("text", "").strip()

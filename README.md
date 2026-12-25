@@ -32,7 +32,7 @@ audio → VAD → Cohere Transcribe → wav2vec2 forced alignment → diarizatio
 
 ## Requirements
 
-- Python 3.10–3.13
+- Python 3.10–3.13 (3.11+ for Cohere Transcribe 2.0)
 - [FFmpeg](https://ffmpeg.org/) on your PATH (used for audio decoding)
 - A Hugging Face account with access to the gated models:
   - [`CohereLabs/cohere-transcribe-03-2026`](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026)
@@ -123,7 +123,31 @@ coherex audio.mp3 --model CohereLabs/cohere-transcribe-03-2026 --language en -o 
 The upstream 14-language base model is
 [`CohereLabs/cohere-transcribe-03-2026`](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026).
 
-CohereX reads the supported languages from the model itself, so `--language` is validated
+### Cohere Transcribe 2.0
+
+[`CohereLabs/cohere-transcribe-2.0`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
+(2B parameters) and
+[`CohereLabs/cohere-transcribe-2.0-nano`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
+(450M, faster but less accurate) are newer 14-language models with their own architecture.
+Both take the same options and need `transformers>=5.27.0`:
+
+```bash
+pip install "coherex[transcribe2] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+coherex audio.mp3 --model CohereLabs/cohere-transcribe-2.0 --language ar -o out/
+```
+
+- `--transcript_mode clean` drops fillers and repeated words; the default, `verbatim`, keeps them.
+- `--punctuation false` is not supported: 2.0 always writes punctuation.
+- Word timestamps still come from CohereX's own alignment step, not from the model.
+- vLLM needs a version that supports this architecture (0.36.0 does) and reads the weights from
+  `CohereLabs/cohere-transcribe-2.0-vllm` or `CohereLabs/cohere-transcribe-2.0-nano-vllm`.
+  CohereX picks the matching repo when it starts the server
+  itself; for a server you run, pass the name it serves as `--model`.
+
+To compare it with the Arabic model on your own audio, use the
+[Colab notebook](notebooks/cohere_transcribe_2_colab.ipynb).
+
+CohereX reads the supported languages from the model itself where it lists them, so `--language` is validated
 against whatever the chosen model accepts (`en`, `ar` for the Arabic model), and
 `--language auto` only probes those.
 
@@ -176,6 +200,7 @@ narrative account of how this whole deployment came together, see
 | `--output_format` / `-f`            | `all`               | `srt`, `vtt`, `txt`, `tsv`, `json`, `aud`, or `all`.                        |
 | `--output_dir` / `-o`               | `out-ar/`           | Where to write outputs.                                                                   |
 | `--punctuation`                       | `true`              | Set`false` for lower-cased output without punctuation.                                  |
+| `--transcript_mode`                   | none                  | Cohere Transcribe 2.0 only:`verbatim` (model default) or `clean`.                     |
 | `--max_line_width`                    | `42`                | Max characters per subtitle line.                                                         |
 | `--max_line_count`                    | `2`                 | Max lines per subtitle cue.                                                               |
 | `--min_speakers` / `--max_speakers` | none                  | Constrain the speaker count for diarization.                                              |
