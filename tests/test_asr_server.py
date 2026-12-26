@@ -104,3 +104,37 @@ def test_refuses_a_public_address_without_a_key(monkeypatch):
     monkeypatch.delenv("COHEREX_VLLM_API_KEY", raising=False)
     with pytest.raises(SystemExit):
         main(["--host", "0.0.0.0"])
+
+
+@pytest.mark.parametrize("host", ["x/health?", "x/#", "x?", "/health#", "a@b/health?"])
+def test_host_header_cannot_bypass_the_key(host):
+    client = make_client()
+    assert client.get("/v1/models", headers={"Host": host}).status_code == 401
+    assert post(client, headers={"Host": host}).status_code == 401
+
+
+def test_unknown_paths_need_the_key_too():
+    client = make_client()
+    for path in ("/", "/health/", "//v1/models", "/V1/models"):
+        assert client.get(path).status_code == 401
+
+
+def test_oversized_uploads_stop_before_the_model():
+    calls = []
+    client = make_client(lambda *args: calls.append(args) or "text")
+    assert post(client, b"x" * 2_100_000).status_code == 413
+
+    def endless():
+        yield (
+            b'--b\r\nContent-Disposition: form-data; name="file"; filename="a.wav"\r\n\r\n'
+        )
+        for _ in range(50):
+            yield b"x" * 100_000
+
+    chunked = client.post(
+        "/v1/audio/transcriptions",
+        headers={**AUTH, "Content-Type": "multipart/form-data; boundary=b"},
+        content=endless(),
+    )
+    assert chunked.status_code == 413
+    assert calls == []

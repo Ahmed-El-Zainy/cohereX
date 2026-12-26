@@ -21,7 +21,7 @@ import time
 import wave
 from typing import Callable, Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
 logger = logging.getLogger("coherex_minutes.asr_server")
@@ -30,7 +30,8 @@ DEFAULT_MODEL = "CohereLabs/cohere-transcribe-2.0"
 SAMPLE_RATE = 16_000
 # The model takes up to 35s at once. The worker sends 30s chunks.
 MAX_SECONDS = 35
-MAX_UPLOAD_BYTES = 4_000_000
+# 35s of audio is 1.1MB; the rest allows for WAV and form headers.
+MAX_BODY_BYTES = 2_000_000
 MAX_NEW_TOKENS = 256
 LANGUAGES = {
     "en", "fr", "de", "es", "it", "pt", "nl", "pl", "el", "ar", "ja", "zh", "vi", "ko",
@@ -58,19 +59,50 @@ def read_pcm(data: bytes) -> bytes:
     return pcm
 
 
+class Guard:
+    """Check the key and the upload size before any of the body is parsed.
+
+    Works on the raw ASGI path: ``request.url`` is rebuilt from the Host header,
+    which the caller controls. Everything except /health needs the key.
+    """
+
+    def __init__(self, app, api_key: str):
+        self.app = app
+        self.expected = f"Bearer {api_key}".encode() if api_key else None
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"] == "/health":
+            return await self.app(scope, receive, send)
+        headers = dict(scope["headers"])
+        if self.expected and not hmac.compare_digest(
+            headers.get(b"authorization", b""), self.expected
+        ):
+            return await JSONResponse({"error": "Unauthorized"}, 401)(scope, receive, send)
+        length = headers.get(b"content-length", b"0")
+        if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+            return await JSONResponse({"error": "The upload is too large."}, 413)(
+                scope, receive, send
+            )
+        received = 0
+
+        # A chunked upload declares no length, so count what actually arrives.
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > MAX_BODY_BYTES:
+                raise HTTPException(413, "The upload is too large.")
+            return message
+
+        await self.app(scope, limited_receive, send)
+
+
 def create_app(transcribe: Transcriber, model_name: str, api_key: str = "") -> FastAPI:
     app = FastAPI(title="Nassakh speech server", docs_url=None, redoc_url=None, openapi_url=None)
     # One request at a time: parallel ones would add memory without adding speed.
     lock = threading.Lock()
 
-    @app.middleware("http")
-    async def authenticate(request: Request, call_next):
-        # Like vLLM, only /v1 needs the key.
-        if api_key and request.url.path.startswith("/v1"):
-            given = request.headers.get("authorization", "")
-            if not hmac.compare_digest(given.encode(), f"Bearer {api_key}".encode()):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
-        return await call_next(request)
+    app.add_middleware(Guard, api_key=api_key)
 
     @app.get("/health")
     def health():
@@ -95,11 +127,8 @@ def create_app(transcribe: Transcriber, model_name: str, api_key: str = "") -> F
             raise HTTPException(400, f"Unsupported language: {language!r}.")
         if transcript_mode not in TRANSCRIPT_MODES:
             raise HTTPException(400, f"Unsupported transcript_mode: {transcript_mode!r}.")
-        data = file.file.read(MAX_UPLOAD_BYTES + 1)
-        if len(data) > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, "The file is too large.")
         try:
-            pcm = read_pcm(data)
+            pcm = read_pcm(file.file.read())
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         with lock:
