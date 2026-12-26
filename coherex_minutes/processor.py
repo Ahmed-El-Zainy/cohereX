@@ -135,12 +135,24 @@ _ARABIC_DIACRITICS = re.compile("[\u064B-\u065F\u0670\u06D6-\u06ED]")
 
 
 def _normalise_arabic(text: str) -> str:
-    """Fold the spelling variants that stop a literal name match from working."""
+    """Fold the spelling and case variants that stop a literal match from working."""
     text = _ARABIC_DIACRITICS.sub("", text)
     for source, target in (("أإآٱ", "ا"), ("ى", "ي"), ("ة", "ه"), ("ؤ", "و"), ("ئ", "ي")):
         for character in source:
             text = text.replace(character, target)
-    return re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def _is_spoken(phrase: str, haystack: str) -> bool:
+    """True when the phrase occurs in the transcript; both already normalised.
+
+    Arabic attaches prefixes to the word ("واحمد"), so it is matched as a plain
+    substring. Latin words stand alone, so a match may not start or end inside
+    a longer one -- otherwise an invented "Ali" is found in "quality".
+    """
+    before = "(?<![a-z])" if re.match("[a-z]", phrase) else ""
+    after = "(?![a-z])" if re.search("[a-z]$", phrase) else ""
+    return re.search(before + re.escape(phrase) + after, haystack) is not None
 
 
 def _name_is_in(name: str, haystack: str) -> bool:
@@ -159,9 +171,12 @@ def _name_is_in(name: str, haystack: str) -> bool:
     cleaned = re.sub(
         r"^(السيده|السيد|الاستاذه|الاستاذ|الدكتور|المهندس|د\.|م\.)\s*", "", cleaned
     )
+    cleaned = re.sub(
+        r"^(mr|mrs|ms|miss|dr|doctor|eng|engineer|prof|professor)\b[.\s]*", "", cleaned
+    )
     if len(cleaned) < 3:
         return False
-    return cleaned in haystack
+    return _is_spoken(cleaned, haystack)
 
 
 def _drop_unsupported_rows(table: str, transcript: str, name_column: int = 1) -> str:
@@ -223,7 +238,7 @@ def _ground_meeting_info(table: str, transcript: str) -> str:
             candidate = cells[index]
             if values[index] != _NOT_STATED or not candidate or candidate == _NOT_STATED:
                 continue
-            if _normalise_arabic(candidate) in haystack:
+            if _is_spoken(_normalise_arabic(candidate), haystack):
                 values[index] = candidate
             else:
                 logger.warning(

@@ -600,3 +600,26 @@ def test_main_items_prompt_describes_the_format_without_a_copyable_template():
     assert "العنوان الحقيقي" in instruction or "عنوان البند الحقيقي" in instruction
     assert "لا تستخدم شرطات" in instruction          # the bullets it fell back to
     assert "جملتين إلى أربع جمل" in instruction      # content guidance retained
+
+
+def test_english_names_match_regardless_of_case_or_title():
+    haystack = _normalise_arabic("حضر Ahmed Salem وJohn Smith من فريق ال marketing")
+    for name in ("Ahmed Salem", "ahmed salem", "Mr. AHMED SALEM", "Eng. Ahmed Salem",
+                 "Dr John Smith", "المهندس Ahmed Salem"):
+        assert _name_is_in(name, haystack), name
+
+
+def test_english_names_do_not_match_inside_longer_words():
+    haystack = _normalise_arabic("نراجع quality و sales مع Drew Salem")
+    assert not _name_is_in("Ali", haystack)
+    assert not _name_is_in("Sale", haystack)
+    # A title is only a title when it stands alone: "Drew" is not "Dr" + "ew".
+    assert _name_is_in("Drew Salem", haystack)
+    assert not _name_is_in("Mr.", haystack)
+
+
+def test_english_meeting_info_ignores_case_but_not_word_boundaries():
+    header = "| اليوم والتاريخ | المكان | الوقت |\n|---|---|---|\n"
+    transcript = "الاجتماع في Riyadh Office يوم Sunday"
+    result = _ground_meeting_info(header + "| sunday | Riyadh office | off |", transcript)
+    assert result.splitlines()[-1] == "| sunday | Riyadh office | غير مذكور في التسجيل |"
