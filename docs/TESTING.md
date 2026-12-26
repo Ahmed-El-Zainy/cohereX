@@ -208,7 +208,7 @@ and what to expect. For how the server itself was built and deployed, see
 - A deployed Nassakh vLLM server (see [DEPLOYMENT.md](DEPLOYMENT.md)) — you
   need its URL and API key.
 - Nassakh installed locally with the ML stack (`pip install -e .` or
-  `pip install "git+https://github.com/Ahmed-El-Zainy/cohereX.git"`) — `main.py` imports `nassakh` directly, so this is
+  `pip install "git+https://github.com/Ahmed-El-Zainy/nassakh.git"`) — `main.py` imports `nassakh` directly, so this is
   not optional even though transcription itself runs on the remote server;
   VAD and audio loading happen on your machine.
 - `httpx` and `tqdm` available (both already pulled in transitively by

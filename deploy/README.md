@@ -11,7 +11,7 @@ On the existing Ubuntu box:
 from PyPI into `/opt/coherex-venv`. Clone the repo there:
 
 ```bash
-git clone https://github.com/Ahmed-El-Zainy/cohereX.git /opt/coherex
+git clone https://github.com/Ahmed-El-Zainy/nassakh.git /opt/coherex
 
 mkdir -p /var/lib/coherex-minutes/jobs
 chmod 700 /var/lib/coherex-minutes

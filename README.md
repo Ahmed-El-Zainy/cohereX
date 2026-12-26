@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://colab.research.google.com/github/Ahmed-El-Zainy/cohereX/blob/main/notebooks/nassakh_colab.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
+  <a href="https://colab.research.google.com/github/Ahmed-El-Zainy/nassakh/blob/main/notebooks/nassakh_colab.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"></a>
 </p>
 
 # Nassakh (نسّاخ)
@@ -52,7 +52,7 @@ hf auth login
 ## Install
 
 ```bash
-pip install "git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+pip install "git+https://github.com/Ahmed-El-Zainy/nassakh.git"
 ```
 
 Nassakh is not on PyPI yet, so install it from this repository. The `coherex` package on PyPI is the
@@ -61,20 +61,20 @@ original project and does not include the changes made here.
 For automatic language detection, include the optional extra:
 
 ```bash
-pip install "nassakh[langid] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+pip install "nassakh[langid] @ git+https://github.com/Ahmed-El-Zainy/nassakh.git"
 ```
 
 To enable everything (language detection and the vLLM backend), use:
 
 ```bash
-pip install "nassakh[all] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+pip install "nassakh[all] @ git+https://github.com/Ahmed-El-Zainy/nassakh.git"
 ```
 
 To work from source instead:
 
 ```bash
-git clone https://github.com/Ahmed-El-Zainy/cohereX.git
-cd cohereX
+git clone https://github.com/Ahmed-El-Zainy/nassakh.git
+cd nassakh
 pip install -e .
 ```
 
@@ -139,7 +139,7 @@ The upstream 14-language base model is
 Both take the same options and need `transformers>=5.27.0`:
 
 ```bash
-pip install "nassakh[transcribe2] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"
+pip install "nassakh[transcribe2] @ git+https://github.com/Ahmed-El-Zainy/nassakh.git"
 nassakh audio.mp3 --model CohereLabs/cohere-transcribe-2.0 --language ar -o out/
 ```
 
@@ -161,7 +161,7 @@ against whatever the chosen model accepts (`en`, `ar` for the Arabic model), and
 ## Serving with vLLM
 
 By default the ASR model runs in-process (`--backend local`). For higher throughput you can
-run transcription on a [vLLM](https://docs.vllm.ai) server instead (`pip install "nassakh[vllm] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git"`).
+run transcription on a [vLLM](https://docs.vllm.ai) server instead (`pip install "nassakh[vllm] @ git+https://github.com/Ahmed-El-Zainy/nassakh.git"`).
 Alignment and diarization still run locally either way.
 
 Point Nassakh at a server you already run:

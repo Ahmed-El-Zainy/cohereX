@@ -71,7 +71,7 @@ with a large pile of CUDA-only dependencies. This actually happened during this
 deployment and had to be fixed by re-running the build. To avoid it:
 
 - Install Nassakh **before** or **without** re-triggering vLLM's own dependency
-  resolution — e.g. `pip install "git+https://github.com/Ahmed-El-Zainy/cohereX.git" --no-deps` plus its non-vLLM extras,
+  resolution — e.g. `pip install "git+https://github.com/Ahmed-El-Zainy/nassakh.git" --no-deps` plus its non-vLLM extras,
   since vLLM and `httpx` are already satisfied once you've built vLLM yourself.
 - Or rebuild with `pip install -e . --no-build-isolation --no-deps` after
   uninstalling the wrong wheel, which is what was done here — it's a full
@@ -84,7 +84,7 @@ Reuse the CPU-only torch you already have — don't let plain `pip install torch
 pull the CUDA build:
 
 ```bash
-pip install "nassakh[all] @ git+https://github.com/Ahmed-El-Zainy/cohereX.git" --extra-index-url https://download.pytorch.org/whl/cpu --no-deps
+pip install "nassakh[all] @ git+https://github.com/Ahmed-El-Zainy/nassakh.git" --extra-index-url https://download.pytorch.org/whl/cpu --no-deps
 pip install <langid/pyannote/etc. deps only if pip's dependency resolver hasn't already satisfied them>
 ```
 
