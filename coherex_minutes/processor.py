@@ -250,6 +250,33 @@ def _ground_meeting_info(table: str, transcript: str) -> str:
     return f"{header}\n| --- | --- | --- |\n| " + " | ".join(values) + " |"
 
 
+def _clean_agenda(table: str) -> str:
+    """Drop repeated and cut-off agenda rows, then renumber what is left.
+
+    The 3B model can loop on this table: a real run repeated one item from row
+    9 until the token limit cut row 28 in half.
+    """
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for line in table.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            cleaned.append(line)
+            continue
+        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        if all(c and set(c) <= set("- :") for c in cells) or "البند" in cells:
+            cleaned.append(line)  # the |---| rule or the heading row
+            continue
+        if len(cells) < 2 or not stripped.endswith("|"):
+            continue  # cut off by the token limit
+        item = _normalise_arabic(cells[1])
+        if not item or item in seen:
+            continue
+        seen.add(item)
+        cleaned.append(f"| {len(seen)} | " + " | ".join(cells[1:]) + " |")
+    return "\n".join(cleaned).strip()
+
+
 def _strip_foreign_scripts(text: str) -> str:
     """Last-resort net under the grammar. Mangles the word rather than shipping
     a Chinese one -- but it firing at all means layer 1 failed, so it warns."""
@@ -569,6 +596,8 @@ class MeetingProcessor:
                 body = _drop_unsupported_rows(body, transcript)
             elif key == "meeting_info":
                 body = _ground_meeting_info(body, transcript)
+            elif key == "agenda":
+                body = _clean_agenda(body)
             bodies[key] = body
             done_calls += 1
             self._llm_progress(job.meeting_id, done_calls, total_calls)

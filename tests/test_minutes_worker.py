@@ -14,6 +14,7 @@ from coherex_minutes.processor import (
     SECTION_KEYS,
     SECTION_SPECS,
     MeetingProcessor,
+    _clean_agenda,
     _drop_unsupported_rows,
     _ground_meeting_info,
     _name_is_in,
@@ -623,3 +624,18 @@ def test_english_meeting_info_ignores_case_but_not_word_boundaries():
     transcript = "الاجتماع في Riyadh Office يوم Sunday"
     result = _ground_meeting_info(header + "| sunday | Riyadh office | off |", transcript)
     assert result.splitlines()[-1] == "| sunday | Riyadh office | غير مذكور في التسجيل |"
+
+
+def test_looping_agenda_is_deduplicated_and_cut_off_row_dropped():
+    """2.0 transcript, real model: one item repeated until the token limit."""
+    looped = "| # | البند |\n| --- | --- |\n| 1 | النظام الأساسي |\n"
+    looped += "".join(f"| {n} | اللجان التابعة للإدارة |\n" for n in range(2, 28))
+    looped += "| 28"
+    assert _clean_agenda(looped) == (
+        "| # | البند |\n| --- | --- |\n"
+        "| 1 | النظام الأساسي |\n| 2 | اللجان التابعة للإدارة |"
+    )
+    for cut_off in ("| 2 | الخط", "| 2 |", "| 2", "|"):
+        table = "| # | البند |\n| --- | --- |\n| 1 | الميزانية |"
+        assert _clean_agenda(f"{table}\n{cut_off}") == table, cut_off
+    assert _clean_agenda("غير مذكور في التسجيل") == "غير مذكور في التسجيل"
