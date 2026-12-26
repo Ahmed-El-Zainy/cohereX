@@ -1,0 +1,21 @@
+[Unit]
+Description=Nassakh speech server for Cohere Transcribe 2.0 (CPU, no vLLM)
+After=network.target
+# Same port and the same memory as the vLLM server; never run both.
+Conflicts=coherex-vllm.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/coherex
+# Reads COHEREX_VLLM_MODEL and COHEREX_VLLM_API_KEY, shared with the worker.
+EnvironmentFile=/etc/coherex-minutes.env
+ExecStart=/opt/coherex-asr-venv/bin/python -m coherex_minutes.asr_server --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=10
+# Preferred OOM victim, like coherex-vllm: the worker restarts it.
+OOMScoreAdjust=500
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

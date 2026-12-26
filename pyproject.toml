@@ -49,6 +49,13 @@ minutes-api = [
     "httpx>=0.27.0",
     "uvicorn[standard]>=0.30.0",
 ]
+# CPU speech server for 2.0 (coherex_minutes.asr_server). Python 3.11+.
+asr-server = [
+    "fastapi>=0.115.0",
+    "python-multipart>=0.0.9",
+    "transformers>=5.27.0",
+    "uvicorn>=0.30.0",
+]
 all = ["nassakh[langid,vllm]"]
 
 [project.scripts]
